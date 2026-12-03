@@ -3,8 +3,11 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+include { CAT_FASTQ              } from '../modules/nf-core/cat/fastq/main'
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
+include { FASTQ_ALIGN_BWA        } from '../subworkflows/nf-core/fastq_align_bwa/main'
+include { PREPARE_GENOME         } from '../subworkflows/local/prepare_genome/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -20,6 +23,8 @@ workflow MFASEQ {
 
     take:
     ch_samplesheet // channel: samplesheet read in from --input
+    fasta          //  string: path to the genome FASTA file
+    bwa_index      //  string: path to a BWA index of the genome, or null
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -29,11 +34,60 @@ workflow MFASEQ {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+
+    //
+    // SUBWORKFLOW: Uncompress the genome and build its BWA index if necessary
+    //
+    PREPARE_GENOME(fasta, bwa_index)
+
     //
     // MODULE: Run FastQC
     //
     FASTQC(ch_samplesheet)
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
+
+    //
+    // MODULE: Concatenate the FastQ files of samples with multiple runs
+    //
+    def ch_fastq = ch_samplesheet.branch { meta, fastqs ->
+        single  : fastqs.size() == (meta.single_end ? 1 : 2)
+        multiple: true
+    }
+    CAT_FASTQ(ch_fastq.multiple)
+    def ch_reads = ch_fastq.single.mix(CAT_FASTQ.out.reads)
+
+    //
+    // SUBWORKFLOW: Map reads with BWA, then sort, index and compute statistics with samtools
+    //
+    FASTQ_ALIGN_BWA(
+        ch_reads,
+        PREPARE_GENOME.out.bwa_index,
+        false,
+        PREPARE_GENOME.out.fasta.map { meta, genome -> [ meta, genome, [] ] }
+    )
+    ch_multiqc_files = ch_multiqc_files
+        .mix(FASTQ_ALIGN_BWA.out.stats.map { _meta, file -> file })
+        .mix(FASTQ_ALIGN_BWA.out.flagstat.map { _meta, file -> file })
+        .mix(FASTQ_ALIGN_BWA.out.idxstats.map { _meta, file -> file })
+    def ch_bam_bai = FASTQ_ALIGN_BWA.out.bam.join(FASTQ_ALIGN_BWA.out.index, failOnMismatch: true)
+
+    //
+    // Pair each sample with its reference sample. Samples with a reference, and
+    // samples without one that have a growth rate, are analysed further; the
+    // others are only mapped and serve as references.
+    //
+    def ch_bam_bai_by_id = ch_bam_bai.map { meta, bam, bai -> [ meta.id, bam, bai ] }
+    def ch_with_reference = ch_bam_bai
+        .filter { meta, _bam, _bai -> meta.reference }
+        .map { meta, bam, bai -> [ meta.reference, meta, bam, bai ] }
+        .combine(ch_bam_bai_by_id, by: 0)
+        .map { _reference, meta, bam, bai, reference_bam, reference_bai ->
+            [ meta, bam, bai, reference_bam, reference_bai ]
+        }
+    def ch_without_reference = ch_bam_bai
+        .filter { meta, _bam, _bai -> !meta.reference && meta.growthrate_perhour }
+        .map { meta, bam, bai -> [ meta, bam, bai, [], [] ] }
+    def ch_bam_pairs = ch_with_reference.mix(ch_without_reference)
 
     //
     // Collate and save software versions
@@ -90,7 +144,9 @@ workflow MFASEQ {
             ]
         }
     )
-    emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    emit:
+    multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    bam_pairs      = ch_bam_pairs                // channel: [ val(meta), path(bam), path(bai), path(reference_bam), path(reference_bai) ]
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

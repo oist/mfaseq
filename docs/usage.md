@@ -4,58 +4,76 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+oist/mfaseq analyses marker frequency analysis (MFA-seq) data. It maps the reads
+of each sample to a reference genome. Growing (replicating) samples are paired with
+a non-replicating reference sample, e.g. a stationary-phase sample, whose coverage
+accounts for coverage biases that are not due to replication.
+
+The pipeline currently maps the reads and pairs each sample with its reference.
+Computing abundance profiles and estimating replication fork velocity will follow.
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with a header row and the columns described below.
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
+### Growing samples and references
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
+Each growing sample names its reference sample in the `reference` column, and its
+exponential growth rate in 1/hour in the `growthrate_perhour` column. Reference
+samples leave both columns empty. Several growing samples can share a reference.
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
+sample,fastq_1,fastq_2,reference,growthrate_perhour
+stationary,stationary_R1.fastq.gz,stationary_R2.fastq.gz,,
+exponential1,exponential1_R1.fastq.gz,exponential1_R2.fastq.gz,stationary,1.386
+exponential2,exponential2_R1.fastq.gz,exponential2_R2.fastq.gz,stationary,0.693
+```
+
+A sample without a reference but with a growth rate is analysed without a
+reference. A sample with neither is only mapped; this is how reference samples are
+specified.
+
+### Multiple runs of the same sample
+
+The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before mapping. All rows of a sample must have the same `reference` and `growthrate_perhour`. Below is an example for the same sample sequenced across 3 lanes:
+
+```csv title="samplesheet.csv"
+sample,fastq_1,fastq_2,reference,growthrate_perhour
+exponential,exponential_L002_R1.fastq.gz,exponential_L002_R2.fastq.gz,stationary,1.386
+exponential,exponential_L003_R1.fastq.gz,exponential_L003_R2.fastq.gz,stationary,1.386
+exponential,exponential_L004_R1.fastq.gz,exponential_L004_R2.fastq.gz,stationary,1.386
 ```
 
 ### Full samplesheet
 
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
+The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. A sample and its reference must both be single-end or both be paired-end.
 
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
-```
-
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+| Column               | Description                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`             | Custom sample name, without spaces. This entry will be identical for multiple sequencing libraries/runs from the same sample.                                     |
+| `fastq_1`            | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                        |
+| `fastq_2`            | Full path to FastQ file for Illumina short reads 2, empty for single-end reads. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".            |
+| `reference`          | Name of the non-replicating reference sample, which must be another sample in the samplesheet. Empty for reference samples, and for samples analysed without one. |
+| `growthrate_perhour` | Exponential growth rate of the sample in 1/hour, a positive number. Empty for reference samples.                                                                  |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+
+## Reference genome
+
+Give the reference genome with `--fasta`, as a FASTA file that may be gzip-compressed.
+The pipeline builds a BWA index of it. To reuse the index in later runs, save it with
+`--save_reference` and pass the directory `genome/bwa` from the results with `--bwa_index`.
 
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:
 
 ```bash
-nextflow run oist/mfaseq --input ./samplesheet.csv --outdir ./results  -profile docker
+nextflow run oist/mfaseq --input ./samplesheet.csv --fasta ./genome.fasta --outdir ./results -profile docker
 ```
 
 This will launch the pipeline with the `docker` configuration profile. See below for more information about profiles.
@@ -86,6 +104,7 @@ with:
 
 ```yaml title="params.yaml"
 input: './samplesheet.csv'
+fasta: './genome.fasta'
 outdir: './results/'
 <...>
 ```

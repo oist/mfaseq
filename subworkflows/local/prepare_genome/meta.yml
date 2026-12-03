@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: prepare_genome
+description: Uncompress the reference genome if necessary, and build its BWA index unless one is given
+keywords:
+  - genome
+  - reference
+  - index
+  - bwa
+components:
+  - gunzip
+  - bwa/index
+input:
+  - fasta:
+      type: string
+      description: Path to the genome FASTA file, optionally gzip-compressed
+  - bwa_index:
+      type: string
+      description: Path to a directory containing a BWA index of the genome, or null to build one
+output:
+  - fasta:
+      description: |
+        Uncompressed genome FASTA file
+        Structure: [ val(meta), path(fasta) ]
+  - bwa_index:
+      description: |
+        Directory containing the BWA index of the genome
+        Structure: [ val(meta), path(index_dir) ]
+authors:
+  - "@fgp"
+maintainers:
+  - "@fgp"

@@ -37,6 +37,8 @@ workflow OIST_MFASEQ {
     //
     MFASEQ (
         samplesheet,
+        params.fasta,
+        params.bwa_index,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,

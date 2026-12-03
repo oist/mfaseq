@@ -60,7 +60,7 @@ workflow PIPELINE_INITIALISATION {
         before_text = before_text.replaceAll(/\033\[[0-9;]*m/, '')
     }
 
-    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --outdir <OUTDIR>"
+    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --fasta genome.fasta --outdir <OUTDIR>"
 
     UTILS_NFSCHEMA_PLUGIN (
         workflow,
@@ -86,8 +86,15 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
+    // Empty optional columns are read as empty lists; use null instead
+    def samplesheet_rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
+        .collect { meta, fastq_1, fastq_2 ->
+            [ meta + [ reference: meta.reference ?: null, growthrate_perhour: meta.growthrate_perhour ?: null ], fastq_1, fastq_2 ]
+        }
+    validateSampleReferences(samplesheet_rows)
+
     channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        .fromList(samplesheet_rows)
         .map {
             meta, fastq_1, fastq_2 ->
                 if (!fastq_2) {
@@ -174,31 +181,60 @@ def validateInputSamplesheet(input) {
         error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
     }
 
+    // Check that multiple runs of the same sample have the same reference and growth rate
+    def settings_ok = metas.collect{ meta -> [ meta.reference, meta.growthrate_perhour ] }.unique().size == 1
+    if (!settings_ok) {
+        error("Please check input samplesheet -> Multiple runs of a sample must have the same reference and growthrate_perhour: ${metas[0].id}")
+    }
+
     return [ metas[0], fastqs ]
+}
+
+//
+// Check that each reference names another sample in the samplesheet, with the
+// same datatype (single-end or paired-end) as the samples that refer to it
+//
+def validateSampleReferences(rows) {
+    def single_end = [:].withDefault { [] as Set }
+    rows.each { row ->
+        def (meta, _fastq_1, fastq_2) = row
+        single_end[meta.id] << !fastq_2
+    }
+    rows.collect { row -> row[0] }.unique().each { meta ->
+        if (!meta.reference) {
+            return
+        }
+        if (meta.reference == meta.id) {
+            error("Please check input samplesheet -> Sample cannot be its own reference: ${meta.id}")
+        }
+        if (!single_end.containsKey(meta.reference)) {
+            error("Please check input samplesheet -> Reference '${meta.reference}' of sample '${meta.id}' is not a sample in the samplesheet")
+        }
+        if (single_end[meta.reference] != single_end[meta.id]) {
+            error("Please check input samplesheet -> Sample '${meta.id}' and its reference '${meta.reference}' must both be single-end or both be paired-end")
+        }
+    }
 }
 //
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
     def citation_text = [
             "Tools used in the workflow included:",
             "FastQC (Andrews 2010),",
-            "MultiQC (Ewels et al. 2016)",
-            "."
+            "BWA-MEM (Li 2013),",
+            "SAMtools (Danecek et al. 2021),",
+            "MultiQC (Ewels et al. 2016)."
         ].join(' ').trim()
 
     return citation_text
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
     def reference_text = [
             "<li>Andrews S, (2010) FastQC, URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/).</li>",
+            "<li>Li H. (2013) Aligning sequence reads, clone sequences and assembly contigs with BWA-MEM. arXiv:1303.3997.</li>",
+            "<li>Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. (2021) Twelve years of SAMtools and BCFtools. GigaScience, 10(2), giab008. doi: 10.1093/gigascience/giab008</li>",
             "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
         ].join(' ').trim()
 
@@ -226,12 +262,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
     // Tool references
-    meta["tool_citations"] = ""
-    meta["tool_bibliography"] = ""
-
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
+    meta["tool_bibliography"] = toolBibliographyText()
 
 
     def methods_text = mqc_methods_yaml.text
