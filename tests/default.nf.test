@@ -17,6 +17,54 @@ nextflow_pipeline {
             def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
             // stable_content: All files in ${params.outdir}/ with stable content
             def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            // Mappability: the non-mappable regions are stable, but the header records the path of the command
+            def mappability = new File("${params.outdir}/mappability").listFiles()
+                .findAll { it.name.endsWith('.mappability.bed') }
+                .sort { it.name }
+                .collectEntries { bed -> [ (bed.name): bed.readLines().findAll { !it.startsWith('#') } ] }
+
+            // Abundance: the columns with integers (windows, read starts and ends, mappability) are compared
+            // exactly. The coverages are averages and ratios printed with 5 decimals, where a difference in
+            // the last bit can change the output; check instead that the abundance at the origin relative
+            // to the terminus is close to the simulated 2.8.
+            def abundance = path("${params.outdir}/abundance/exponential.abd.w1kbp.gz").linesGzip.findAll { it }
+            def abundance_header = abundance[0].split('\t') as List
+            def abundance_rows = abundance.drop(1).collect { line -> [abundance_header, line.split('\t') as List].transpose().collectEntries() }
+            def abundance_exact = abundance_rows.collect { row ->
+                ['seq', 'first', 'last', 'sample_startingpoints', 'sample_endpoints', 'sample_mappable',
+                 'reference_startingpoints', 'reference_endpoints', 'reference_mappable', 'ratio_mappable']
+                    .collect { row[it] }.join('\t')
+            }
+            def mean_ratio = { from, to ->
+                def r = abundance_rows
+                    .findAll { (it.midpoint as double) > from && (it.midpoint as double) < to && it.ratio_mappable == '1' }
+                    .collect { it.coverage_ratio as double }
+                r.sum() / r.size()
+            }
+            def origin_terminus_ratio = mean_ratio(39000, 41000) / mean_ratio(94000, 97000)
+
+            // VeloGP's estimates are not bit-identical between platforms and torch versions. Instead,
+            // check that they recover the simulated replication program of the test data: replisomes
+            // speed up logistically from 5 to 15 bp/s, with 10 bp/s after 30 minutes and a timescale of
+            // 5 minutes, are delayed by 600 s at stall8 and not at the other stall sites, and replication
+            // completes after 5500 s. The simulated velocity must lie within 3 posterior standard
+            // deviations of the estimate at all times until replication completes. The delays have no
+            // posterior intervals in VeloGP's output, and are checked against fixed intervals; the short
+            // optimisation of the test profile leaves delays of a few seconds at the other sites.
+            def tsv = { name ->
+                def lines = path("${params.outdir}/velogp/${name}").linesGzip.findAll { it }
+                def header = lines[0].split('\t') as List
+                lines.drop(1).collect { line -> [header, line.split('\t') as List].transpose().collectEntries() }
+            }
+            def delays = tsv('exponential.velogp.vx.gz').collectEntries { [ (it.name): it.delay_s as double ] }
+            def trajectory = tsv('exponential.velogp.vt.gz')
+            def replication_time = trajectory[0].replicationtime as double
+            def simulated_velocity = { t -> 5 + 10 / (1 + Math.exp(-(t - 1800) / 300)) }
+            def velocity_outliers = trajectory
+                .collect { [ t: it.t as double, vt: it.vt as double, sd: it.vt_stderr as double ] }
+                .findAll { it.t <= replication_time }
+                .findAll { Math.abs(it.vt - simulated_velocity(it.t)) > 3 * it.sd }
+
             assert workflow.success
             assertAll(
                 { assert snapshot(
@@ -25,8 +73,18 @@ nextflow_pipeline {
                     // All stable path name, with a relative path
                     stable_path,
                     // All files with stable contents
-                    stable_content
-                ).match() }
+                    stable_content,
+                    // Non-mappable regions, without the header
+                    mappability,
+                    // Abundance table, integer columns
+                    abundance_exact
+                ).match() },
+                { assert origin_terminus_ratio >= 2.1 && origin_terminus_ratio <= 3.5 },
+                { assert delays.size() == 10 },
+                { assert delays.stall8 >= 300 && delays.stall8 <= 900 },
+                { assert delays.findAll { site, delay -> site != 'stall8' }.every { site, delay -> delay <= 25 } },
+                { assert trajectory.size() > 0 && velocity_outliers.isEmpty() },
+                { assert Math.abs(replication_time - 5500) <= 550 }
             )
         }
     }

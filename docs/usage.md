@@ -86,8 +86,11 @@ VeloGP then estimates the replisome velocity over time for each sample with a gr
 To also estimate delays at sites such as replication fork barriers, list their GFF
 feature types with `--velogp_vx_types`, or their names with `--velogp_vx_names`. The
 `--velogp_*` options set the priors of the model; see the
-[VeloGP documentation](https://github.com/oist/VeloGP) for their meaning. Skip VeloGP
-with `--skip_velogp`.
+[VeloGP documentation](https://github.com/oist/VeloGP) for their meaning. The
+`--velogp_perturbation_*` options set how long VeloGP optimises the model; looser values
+make it faster, at the cost of a less thoroughly optimised fit. `--velogp_columns` selects
+the columns of the abundance table that VeloGP reads, and `--velogp_extra_args` passes
+further options to it. Skip VeloGP with `--skip_velogp`.
 
 ## Running the pipeline
 

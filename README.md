@@ -26,7 +26,7 @@
 4. Read length and insert size of each sample, and the regions where its reads cannot be mapped reliably ([`MFASeqPipeline`](https://github.com/oist/MFASeqPipeline))
 5. DNA abundance in windows along the genome, relative to the reference sample if there is one (`MFASeqPipeline`)
 6. Replisome velocity over time, and delays at stall sites ([`VeloGP`](https://github.com/oist/VeloGP))
-7. Present QC and mapping statistics ([`MultiQC`](http://multiqc.info/))
+7. Present QC, mapping statistics, abundance profiles, velocities and delays ([`MultiQC`](http://multiqc.info/))
 
 ## Usage
 

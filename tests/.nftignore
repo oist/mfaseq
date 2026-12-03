@@ -12,5 +12,7 @@ fastqc/*_fastqc.{html,zip}
 pipeline_info/*.{html,json,txt,yml}
 bwa/*.bam
 bwa/*.bam.bai
-velogp/*.{pkl,pdf}
+abundance/*.abd.*.gz
+velogp/*.{gz,pkl,pdf}
+multiqc/multiqc_data/multiqc_mfaseq_{abundance_plot,velocity_plot,delays_table}.txt
 mappability/*.mappability.bed

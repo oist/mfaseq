@@ -195,6 +195,42 @@
                     "default": 42,
                     "description": "Random seed of VeloGP.",
                     "fa_icon": "fas fa-seedling"
+                },
+                "velogp_perturbation_rejects": {
+                    "type": "integer",
+                    "default": 5,
+                    "minimum": 1,
+                    "description": "Number of rejected perturbations after which VeloGP reduces the perturbation strength.",
+                    "help_text": "VeloGP optimises the model by perturbing its parameters. Together with `--velogp_perturbation_reduction` and `--velogp_perturbation_min`, this sets how long the optimisation runs.",
+                    "fa_icon": "fas fa-redo"
+                },
+                "velogp_perturbation_reduction": {
+                    "type": "number",
+                    "default": 0.8408964,
+                    "exclusiveMinimum": 0,
+                    "exclusiveMaximum": 1,
+                    "description": "Factor by which VeloGP reduces the perturbation strength.",
+                    "help_text": "The default, 2^(-1/4), halves the strength after four reductions.",
+                    "fa_icon": "fas fa-compress-alt"
+                },
+                "velogp_perturbation_min": {
+                    "type": "number",
+                    "default": 0.01,
+                    "exclusiveMinimum": 0,
+                    "description": "Perturbation strength at which VeloGP stops optimising.",
+                    "fa_icon": "fas fa-stop-circle"
+                },
+                "velogp_columns": {
+                    "type": "string",
+                    "description": "Comma-separated columns of the abundance table that VeloGP reads: chromosome, position, abundance, standard error of the abundance, and validity.",
+                    "help_text": "By default `seq,midpoint,coverage_ratio,coverage_ratio_stderr,ratio_mappable` for samples with a reference, and `seq,midpoint,sample_coverage_avg,sample_coverage_avg_stderr,sample_mappable` for samples without one.",
+                    "fa_icon": "fas fa-columns"
+                },
+                "velogp_extra_args": {
+                    "type": "string",
+                    "description": "Additional options for VeloGP.",
+                    "help_text": "For example `--vt-resolution 20`. See `mfaseq_velogp --help`.",
+                    "fa_icon": "fas fa-terminal"
                 }
             }
         },

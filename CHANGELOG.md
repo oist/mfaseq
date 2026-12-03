@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Modules `mfaseq/mapstats`, `mfaseq/mappability`, `mfaseq/abundance` and `mfaseq/velogp`, which run the steps of MFASeqPipeline from its bioconda package `mfaseq-pipeline`
 - Mappability of each sample, abundance profiles relative to the reference sample (or of the sample alone), and replisome velocities estimated with VeloGP for samples with a growth rate
-- Options `--gff`, `--genome_circular`, `--mapping_quality`, `--regions_bed`, `--exclude_regions`, `--windowsize`, `--origins`, `--origin_bed`, `--skip_velogp` and `--velogp_*`
+- Options `--gff`, `--genome_circular`, `--mapping_quality`, `--regions_bed`, `--exclude_regions`, `--windowsize`, `--origins`, `--origin_bed`, `--skip_velogp`, and `--velogp_*` for all settings of VeloGP in MFASeqPipeline
+- MultiQC sections with the read statistics, abundance profiles, replisome velocities and delays at stall sites of all samples
 - Test profile with a simulated MFA-seq dataset with known replisome velocity and a stall site, hosted on the `test-datasets` branch
 
 ## v0.1.0 - [2026-12-03]

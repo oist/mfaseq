@@ -7,6 +7,14 @@ report_section_order:
     order: -1001
   "oist-mfaseq-summary":
     order: -1002
+  mfaseq_mapstats:
+    order: -13
+  mfaseq_abundance:
+    order: -12
+  mfaseq_velocity:
+    order: -11
+  mfaseq_delays:
+    order: -10
 
 export_plots: true
 

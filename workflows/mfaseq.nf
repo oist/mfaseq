@@ -12,6 +12,7 @@ include { MFASEQ_MAPSTATS        } from '../modules/local/mfaseq/mapstats/main'
 include { MFASEQ_MAPPABILITY     } from '../modules/local/mfaseq/mappability/main'
 include { MFASEQ_ABUNDANCE       } from '../modules/local/mfaseq/abundance/main'
 include { MFASEQ_VELOGP          } from '../modules/local/mfaseq/velogp/main'
+include { MFASEQ_MQC             } from '../modules/local/mfaseq_mqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -133,6 +134,18 @@ workflow MFASEQ {
         origin_bed ? file(origin_bed, checkIfExists: true) : [],
         params.origins
     )
+
+    //
+    // MODULE: MultiQC sections with the read statistics, abundances, velocities and delays
+    //
+    MFASEQ_MQC(
+        MFASEQ_MAPSTATS.out.stats.map { _meta, stats -> stats }.toList(),
+        MFASEQ_ABUNDANCE.out.abundance.map { _meta, abundance -> abundance }.toList(),
+        MFASEQ_VELOGP.out.abundance.map { _meta, abundance -> abundance }.toList(),
+        MFASEQ_VELOGP.out.trajectories.map { _meta, trajectories -> trajectories }.toList(),
+        MFASEQ_VELOGP.out.vx_feature_delays.map { _meta, delays -> delays }.toList()
+    )
+    ch_multiqc_files = ch_multiqc_files.mix(MFASEQ_MQC.out.mqc)
 
     //
     // Collate and save software versions

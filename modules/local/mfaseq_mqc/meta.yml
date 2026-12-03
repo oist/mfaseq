@@ -1,0 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: mfaseq_mqc
+description: Convert the read statistics, abundances, velocities and delays of oist/mfaseq into MultiQC custom content
+keywords:
+  - mfa-seq
+  - multiqc
+  - report
+tools:
+  - mfaseq_mqc.py:
+      description: Script of oist/mfaseq (bin/mfaseq_mqc.py) that writes MultiQC custom content files
+      homepage: https://github.com/oist/mfaseq
+      documentation: https://github.com/oist/mfaseq
+      licence:
+        - "MIT"
+      identifier: ""
+input:
+  - stats:
+      type: file
+      description: Statistics from mfaseq/mapstats, named <sample>.stats
+      pattern: "*.stats"
+      ontologies: []
+  - abundance:
+      type: file
+      description: Abundance tables from mfaseq/abundance, named <sample>.abd.w<size>bp.gz
+      pattern: "*.abd.w*bp.gz"
+      ontologies: []
+  - velogp_abd:
+      type: file
+      description: Observed and fitted abundances from mfaseq/velogp, named <sample>.velogp.abd.gz
+      pattern: "*.velogp.abd.gz"
+      ontologies: []
+  - velogp_vt:
+      type: file
+      description: Trajectories from mfaseq/velogp, named <sample>.velogp.vt.gz
+      pattern: "*.velogp.vt.gz"
+      ontologies: []
+  - velogp_vx:
+      type: file
+      description: Delays at features from mfaseq/velogp, named <sample>.velogp.vx.gz
+      pattern: "*.velogp.vx.gz"
+      ontologies: []
+output:
+  mqc:
+    - "*_mqc.yaml":
+        type: file
+        description: MultiQC custom content, one file per section
+        pattern: "*_mqc.yaml"
+        ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python3 --version | sed 's/Python //':
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python3 --version | sed 's/Python //':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@fgp"
+maintainers:
+  - "@fgp"
