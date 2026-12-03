@@ -9,6 +9,10 @@ Initial release of oist/mfaseq, created with the [nf-core](https://nf-co.re/) te
 
 ### `Added`
 
+- Samplesheet with `reference` and `growthrate_perhour` columns, which pair growing samples with their non-replicating reference sample
+- Reference genome options `--fasta`, `--bwa_index` and `--save_reference`
+- Concatenation of multiple runs per sample, read mapping with BWA-MEM, and sorting, indexing and mapping statistics with SAMtools
+
 ### `Fixed`
 
 ### `Dependencies`

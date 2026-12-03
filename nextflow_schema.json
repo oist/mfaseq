@@ -20,7 +20,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "help_text": "A comma-separated file with a header row and the columns `sample`, `fastq_1`, `fastq_2`, `reference` and `growthrate_perhour`. See the usage documentation for details.",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -40,6 +40,39 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
+                }
+            }
+        },
+        "reference_genome_options": {
+            "title": "Reference genome options",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "description": "Reference genome the reads are mapped to.",
+            "required": ["fasta"],
+            "properties": {
+                "fasta": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/plain",
+                    "pattern": "^\\S+\\.(fa|fna|fasta)(\\.gz)?$",
+                    "description": "Path to the reference genome FASTA file, optionally gzip-compressed.",
+                    "help_text": "Sequence names become the chromosome names in all later files.",
+                    "fa_icon": "far fa-file-code"
+                },
+                "bwa_index": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Path to a directory containing a BWA index of the reference genome.",
+                    "help_text": "If not given, the index is built from `--fasta`. The directory must contain the index files (`*.amb`, `*.ann`, `*.bwt`, `*.pac`, `*.sa`) of exactly one index.",
+                    "fa_icon": "far fa-folder-open"
+                },
+                "save_reference": {
+                    "type": "boolean",
+                    "description": "Save the uncompressed genome and the BWA index built by the pipeline in the results directory.",
+                    "help_text": "Building the index takes time for large genomes. Save it to reuse it in later runs with `--bwa_index`.",
+                    "fa_icon": "fas fa-save"
                 }
             }
         },
@@ -197,6 +230,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/reference_genome_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

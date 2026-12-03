@@ -26,6 +26,18 @@
                 "exists": true,
                 "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
                 "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+            },
+            "reference": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "Reference sample name cannot contain spaces. It must be the name of another sample in the samplesheet",
+                "meta": ["reference"]
+            },
+            "growthrate_perhour": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "errorMessage": "Growth rate must be a positive number (exponential growth rate in 1/hour)",
+                "meta": ["growthrate_perhour"]
             }
         },
         "required": ["sample", "fastq_1"]

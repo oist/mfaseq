@@ -6,15 +6,28 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
 
+- [Reference genome](#reference-genome) - Uncompressed genome and BWA index
 - [FastQC](#fastqc) - Raw read QC
+- [BWA and SAMtools](#bwa-and-samtools) - Read mapping and mapping statistics
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+
+### Reference genome
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `genome/`
+  - `*.fasta`: the uncompressed genome, if `--fasta` was gzip-compressed.
+  - `bwa/`: BWA index of the genome, unless one was given with `--bwa_index`.
+
+</details>
+
+These files are only saved with `--save_reference`. Pass `genome/bwa` with `--bwa_index` to reuse the index in later runs.
 
 ### FastQC
 
@@ -28,6 +41,21 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 </details>
 
 [FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
+
+### BWA and SAMtools
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `bwa/`
+  - `<sample>.sorted.bam`: reads mapped with `bwa mem`, sorted by coordinate.
+  - `<sample>.sorted.bam.bai`: BAM index.
+- `bwa/samtools_stats/`
+  - `<sample>.stats`, `<sample>.flagstat`, `<sample>.idxstats`: mapping statistics from `samtools stats`, `samtools flagstat` and `samtools idxstats`.
+
+</details>
+
+[BWA](https://github.com/lh3/bwa) maps the reads of each sample to the reference genome; the reads of samples with multiple runs are concatenated first. [SAMtools](https://www.htslib.org/) sorts and indexes the alignments and computes mapping statistics, which are summarised in the MultiQC report.
 
 ### MultiQC
 
