@@ -1,0 +1,11 @@
+flowchart TD
+    SR[/"Sample reads"/] --> SBWA["bwa/mem"] --> SMS["mfaseq/mapstats"] --> SMP["mfaseq/mappability"]
+
+    RR[/"Reference reads"/] --> RBWA["bwa/mem"] --> RMS["mfaseq/mapstats"] --> RMP["mfaseq/mappability"]
+
+    SMP --> ABD["mfaseq/abundance"]
+    SBWA --> ABD
+    RMP --> ABD
+    RBWA --> ABD
+
+    ABD --> VGP["mfaseq/velogp"]
