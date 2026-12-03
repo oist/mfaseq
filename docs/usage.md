@@ -68,6 +68,27 @@ Give the reference genome with `--fasta`, as a FASTA file that may be gzip-compr
 The pipeline builds a BWA index of it. To reuse the index in later runs, save it with
 `--save_reference` and pass the directory `genome/bwa` from the results with `--bwa_index`.
 
+VeloGP finds the origins of replication in the annotation given with `--gff` (GFF3), as
+features of type `origin_of_replication` by default. Use `--origins` to select them by
+other types, by name, or by position (`[chr:]pos`), and `--origin_bed` to add features
+from a BED file. Chromosomes are assumed to be circular; pass `--genome_circular false`
+for linear ones.
+
+## Abundance and velocity estimation
+
+The pipeline computes the abundance of each sample in windows of `--windowsize` bases
+(default `10k`), using reads with a mapping quality of at least `--mapping_quality`
+(default 20). Windows that overlap regions where reads cannot be mapped reliably are
+flagged and ignored by VeloGP. To also ignore regions such as rDNA repeats, list them by
+name with `--exclude_regions`, from a BED file given with `--regions_bed`.
+
+VeloGP then estimates the replisome velocity over time for each sample with a growth rate.
+To also estimate delays at sites such as replication fork barriers, list their GFF
+feature types with `--velogp_vx_types`, or their names with `--velogp_vx_names`. The
+`--velogp_*` options set the priors of the model; see the
+[VeloGP documentation](https://github.com/oist/VeloGP) for their meaning. Skip VeloGP
+with `--skip_velogp`.
+
 ## Running the pipeline
 
 The typical command for running the pipeline is as follows:

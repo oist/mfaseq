@@ -8,6 +8,10 @@ include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { FASTQ_ALIGN_BWA        } from '../subworkflows/nf-core/fastq_align_bwa/main'
 include { PREPARE_GENOME         } from '../subworkflows/local/prepare_genome/main'
+include { MFASEQ_MAPSTATS        } from '../modules/local/mfaseq/mapstats/main'
+include { MFASEQ_MAPPABILITY     } from '../modules/local/mfaseq/mappability/main'
+include { MFASEQ_ABUNDANCE       } from '../modules/local/mfaseq/abundance/main'
+include { MFASEQ_VELOGP          } from '../modules/local/mfaseq/velogp/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -25,6 +29,9 @@ workflow MFASEQ {
     ch_samplesheet // channel: samplesheet read in from --input
     fasta          //  string: path to the genome FASTA file
     bwa_index      //  string: path to a BWA index of the genome, or null
+    gff            //  string: path to the genome annotation (GFF3), or null
+    origin_bed     //  string: path to a BED file of origins and other features, or null
+    regions_bed    //  string: path to a BED file of named regions, or null
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -72,22 +79,60 @@ workflow MFASEQ {
     def ch_bam_bai = FASTQ_ALIGN_BWA.out.bam.join(FASTQ_ALIGN_BWA.out.index, failOnMismatch: true)
 
     //
+    // MODULE: Read length and insert size of each sample
+    //
+    MFASEQ_MAPSTATS(FASTQ_ALIGN_BWA.out.bam)
+
+    //
+    // MODULE: Regions where reads of each sample cannot be mapped reliably
+    //
+    MFASEQ_MAPPABILITY(
+        MFASEQ_MAPSTATS.out.stats,
+        PREPARE_GENOME.out.fasta,
+        PREPARE_GENOME.out.bwa_index,
+        regions_bed ? file(regions_bed, checkIfExists: true) : [],
+        params.mapping_quality
+    )
+    def ch_mapped = ch_bam_bai.join(MFASEQ_MAPPABILITY.out.mappability, failOnMismatch: true)
+
+    //
     // Pair each sample with its reference sample. Samples with a reference, and
     // samples without one that have a growth rate, are analysed further; the
     // others are only mapped and serve as references.
     //
-    def ch_bam_bai_by_id = ch_bam_bai.map { meta, bam, bai -> [ meta.id, bam, bai ] }
-    def ch_with_reference = ch_bam_bai
-        .filter { meta, _bam, _bai -> meta.reference }
-        .map { meta, bam, bai -> [ meta.reference, meta, bam, bai ] }
-        .combine(ch_bam_bai_by_id, by: 0)
-        .map { _reference, meta, bam, bai, reference_bam, reference_bai ->
-            [ meta, bam, bai, reference_bam, reference_bai ]
+    def ch_mapped_by_id = ch_mapped.map { meta, bam, bai, mappability -> [ meta.id, bam, bai, mappability ] }
+    def ch_with_reference = ch_mapped
+        .filter { meta, _bam, _bai, _mappability -> meta.reference }
+        .map { meta, bam, bai, mappability -> [ meta.reference, meta, bam, bai, mappability ] }
+        .combine(ch_mapped_by_id, by: 0)
+        .map { _reference, meta, bam, bai, mappability, reference_bam, reference_bai, reference_mappability ->
+            [ meta, bam, bai, mappability, reference_bam, reference_bai, reference_mappability ]
         }
-    def ch_without_reference = ch_bam_bai
-        .filter { meta, _bam, _bai -> !meta.reference && meta.growthrate_perhour }
-        .map { meta, bam, bai -> [ meta, bam, bai, [], [] ] }
-    def ch_bam_pairs = ch_with_reference.mix(ch_without_reference)
+    def ch_without_reference = ch_mapped
+        .filter { meta, _bam, _bai, _mappability -> !meta.reference && meta.growthrate_perhour }
+        .map { meta, bam, bai, mappability -> [ meta, bam, bai, mappability, [], [], [] ] }
+
+    //
+    // MODULE: DNA abundance along the genome, relative to the reference sample if there is one
+    //
+    MFASEQ_ABUNDANCE(
+        ch_with_reference.mix(ch_without_reference),
+        params.mapping_quality,
+        params.windowsize
+    )
+
+    //
+    // MODULE: Replisome velocity of the samples with a growth rate
+    //
+    MFASEQ_VELOGP(
+        MFASEQ_ABUNDANCE.out.abundance
+            .filter { meta, _abundance -> meta.growthrate_perhour }
+            .map { meta, abundance -> [ meta, abundance, meta.growthrate_perhour ] },
+        PREPARE_GENOME.out.fasta,
+        gff ? file(gff, checkIfExists: true) : [],
+        origin_bed ? file(origin_bed, checkIfExists: true) : [],
+        params.origins
+    )
 
     //
     // Collate and save software versions
@@ -146,7 +191,8 @@ workflow MFASEQ {
     )
     emit:
     multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
-    bam_pairs      = ch_bam_pairs                // channel: [ val(meta), path(bam), path(bai), path(reference_bam), path(reference_bai) ]
+    abundance      = MFASEQ_ABUNDANCE.out.abundance // channel: [ val(meta), path(abundance) ]
+    velogp         = MFASEQ_VELOGP.out.trajectories // channel: [ val(meta), path(trajectories) ]
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 }
 

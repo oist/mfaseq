@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: mfaseq_mapstats
+description: Count the total, mapped and properly paired reads of a BAM file, and report the median read length and insert size
+keywords:
+  - mfa-seq
+  - bam
+  - statistics
+tools:
+  - mfaseq-pipeline:
+      description: |
+        Pipeline for marker frequency analysis (MFA-seq) of replicating cells,
+        which infers replisome velocities from DNA abundances with VeloGP.
+      homepage: https://github.com/oist/MFASeqPipeline
+      documentation: https://github.com/oist/MFASeqPipeline
+      licence:
+        - "MIT"
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+    - bam:
+        type: file
+        description: Sorted BAM file
+        pattern: "*.bam"
+        ontologies: []
+output:
+  stats:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.stats":
+          type: file
+          description: Tab-separated statistics, one field per line
+          pattern: "*.stats"
+          ontologies: []
+  versions_mfaseq:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@fgp"
+maintainers:
+  - "@fgp"

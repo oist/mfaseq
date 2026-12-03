@@ -14,19 +14,19 @@
 
 ## Introduction
 
-**oist/mfaseq** is a bioinformatics pipeline for marker frequency analysis (MFA-seq) data. It maps the reads of replicating (exponentially growing) samples and of non-replicating reference samples to a reference genome. The DNA abundance profiles computed from them, and replication fork velocities estimated with [VeloGP](https://github.com/oist/VeloGP), will follow. It is the Nextflow version of [MFASeqPipeline](https://github.com/oist/MFASeqPipeline).
+**oist/mfaseq** is a bioinformatics pipeline for marker frequency analysis (MFA-seq) data. It maps the reads of replicating (exponentially growing) samples and of non-replicating reference samples to a reference genome. From these, it computes DNA abundance profiles along the genome, and estimates replication fork velocities with [VeloGP](https://github.com/oist/VeloGP). It is the Nextflow version of [MFASeqPipeline](https://github.com/oist/MFASeqPipeline).
 
 <p align="center">
   <img src="docs/images/mfaseq_overview.png" alt="oist/mfaseq overview: sample and reference reads are each mapped with bwa/mem, then analysed with mfaseq/mapstats and mfaseq/mappability; mfaseq/abundance combines both, and mfaseq/velogp estimates fork velocity from the abundance profile" width="400">
 </p>
 
-The planned steps are shown above; the pipeline currently implements the following:
-
 1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
 2. Concatenation of multiple runs per sample
 3. Read mapping ([`BWA-MEM`](https://github.com/lh3/bwa)), sorting and mapping statistics ([`SAMtools`](https://www.htslib.org/))
-4. Pairing of each sample with its reference sample
-5. Present QC and mapping statistics ([`MultiQC`](http://multiqc.info/))
+4. Read length and insert size of each sample, and the regions where its reads cannot be mapped reliably ([`MFASeqPipeline`](https://github.com/oist/MFASeqPipeline))
+5. DNA abundance in windows along the genome, relative to the reference sample if there is one (`MFASeqPipeline`)
+6. Replisome velocity over time, and delays at stall sites ([`VeloGP`](https://github.com/oist/VeloGP))
+7. Present QC and mapping statistics ([`MultiQC`](http://multiqc.info/))
 
 ## Usage
 
@@ -52,6 +52,7 @@ nextflow run oist/mfaseq \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
    --fasta genome.fasta \
+   --gff genome.gff \
    --outdir <OUTDIR>
 ```
 

@@ -13,6 +13,9 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Reference genome](#reference-genome) - Uncompressed genome and BWA index
 - [FastQC](#fastqc) - Raw read QC
 - [BWA and SAMtools](#bwa-and-samtools) - Read mapping and mapping statistics
+- [Mappability](#mappability) - Regions where reads cannot be mapped reliably
+- [Abundance](#abundance) - DNA abundance along the genome
+- [VeloGP](#velogp) - Replisome velocity and delays at stall sites
 - [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
@@ -56,6 +59,44 @@ These files are only saved with `--save_reference`. Pass `genome/bwa` with `--bw
 </details>
 
 [BWA](https://github.com/lh3/bwa) maps the reads of each sample to the reference genome; the reads of samples with multiple runs are concatenated first. [SAMtools](https://www.htslib.org/) sorts and indexes the alignments and computes mapping statistics, which are summarised in the MultiQC report.
+
+### Mappability
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `mappability/`
+  - `<sample>.stats`: total, mapped and properly paired reads, and the median read length and insert size.
+  - `<sample>.mappability.bed`: regions where reads like those of the sample cannot be mapped reliably.
+
+</details>
+
+Reads (or read pairs) with the read length and insert size of the sample are simulated at every position of the genome and mapped with `bwa mem`. Positions from which they are not mapped back with at least `--mapping_quality` are non-mappable. Regions listed with `--exclude_regions` are non-mappable too.
+
+### Abundance
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `abundance/`
+  - `<sample>.abd.w<windowsize>bp.gz`: table of the coverage of the sample (and of its reference sample) in windows of `--windowsize` bases, with their ratio and standard error, and the fraction of each window that is mappable.
+
+</details>
+
+### VeloGP
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `velogp/`
+  - `<sample>.velogp.abd.gz`, `<sample>.velogp.abd.pdf`: observed and fitted abundances.
+  - `<sample>.velogp.vt.gz`, `<sample>.velogp.vt.pdf`: trajectories of the replisomes, and their velocity over time.
+  - `<sample>.velogp.vx.gz`: delays at the sites listed with `--velogp_vx_types` and `--velogp_vx_names`.
+  - `<sample>.velogp.pkl`: the fitted model, for further analysis in Python.
+
+</details>
+
+[VeloGP](https://github.com/oist/VeloGP) fits a model of replisomes moving from the origins with a velocity that varies over time to the abundance profile of each sample with a growth rate.
 
 ### MultiQC
 

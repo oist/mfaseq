@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: mfaseq_velogp
+description: Infer the spatio-temporal replisome velocity from DNA abundances with VeloGP
+keywords:
+  - mfa-seq
+  - replication
+  - velocity
+  - gaussian process
+tools:
+  - mfaseq-pipeline:
+      description: |
+        Pipeline for marker frequency analysis (MFA-seq) of replicating cells,
+        which infers replisome velocities from DNA abundances with VeloGP.
+      homepage: https://github.com/oist/MFASeqPipeline
+      documentation: https://github.com/oist/MFASeqPipeline
+      licence:
+        - "MIT"
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+    - abundance:
+        type: file
+        description: Table of abundances from mfaseq/abundance
+        pattern: "*.gz"
+        ontologies: []
+    - growthrate:
+        type: float
+        description: Growth rate of the sequenced population, per hour
+  - - meta2:
+        type: map
+        description: Groovy Map containing genome information
+    - fasta:
+        type: file
+        description: Genome FASTA file
+        pattern: "*.{fa,fasta,fna}{,.gz}"
+        ontologies: []
+  - gff:
+      type: file
+      description: Genome annotation with the origins and other features (optional)
+      pattern: "*.gff{,3}{,.gz}"
+      ontologies: []
+  - origin_bed:
+      type: file
+      description: BED file of origins and other features, with names in the 4th column (optional)
+      pattern: "*.bed{,.gz}"
+      ontologies: []
+  - origins:
+      type: string
+      description: Origins of replication, as comma-separated feature types, names or positions ([chr:]pos)
+output:
+  abundance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.velogp.abd.gz":
+          type: file
+          description: Observed and predicted abundances
+          pattern: "*.velogp.abd.gz"
+          ontologies: []
+  trajectories:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.velogp.vt.gz":
+          type: file
+          description: Trajectories of the replisomes
+          pattern: "*.velogp.vt.gz"
+          ontologies: []
+  vx_feature_delays:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.velogp.vx.gz":
+          type: file
+          description: Delays incurred at each feature where the velocity is modulated
+          pattern: "*.velogp.vx.gz"
+          ontologies: []
+  objects:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.velogp.pkl":
+          type: file
+          description: Pickled loss function, fit algorithm and fitted model
+          pattern: "*.velogp.pkl"
+          ontologies: []
+  plots:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.velogp.{abd,vt}.pdf":
+          type: file
+          description: Plots of the fitted abundances and of the velocity over time
+          pattern: "*.velogp.{abd,vt}.pdf"
+          ontologies: []
+  versions_mfaseq:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@fgp"
+maintainers:
+  - "@fgp"

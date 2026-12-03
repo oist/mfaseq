@@ -12,3 +12,5 @@ fastqc/*_fastqc.{html,zip}
 pipeline_info/*.{html,json,txt,yml}
 bwa/*.bam
 bwa/*.bam.bai
+velogp/*.{pkl,pdf}
+mappability/*.mappability.bed

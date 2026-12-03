@@ -73,6 +73,128 @@
                     "description": "Save the uncompressed genome and the BWA index built by the pipeline in the results directory.",
                     "help_text": "Building the index takes time for large genomes. Save it to reuse it in later runs with `--bwa_index`.",
                     "fa_icon": "fas fa-save"
+                },
+                "gff": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "mimetype": "text/plain",
+                    "pattern": "^\\S+\\.gff3?(\\.gz)?$",
+                    "description": "Path to the genome annotation (GFF3).",
+                    "help_text": "VeloGP finds origins (see `--origins`) and the sites listed in `--velogp_vx_types` and `--velogp_vx_names` in this file.",
+                    "fa_icon": "fas fa-file-alt"
+                },
+                "genome_circular": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Whether the chromosomes of the genome are circular.",
+                    "help_text": "Set to `false` for linear chromosomes. Affects which fragments straddle the chromosome ends when computing mappability, and how VeloGP models replication.",
+                    "fa_icon": "fas fa-circle-notch"
+                }
+            }
+        },
+        "mfaseq_options": {
+            "title": "MFA-seq options",
+            "type": "object",
+            "fa_icon": "fas fa-chart-area",
+            "description": "Options for the mappability, abundance and VeloGP steps.",
+            "properties": {
+                "mapping_quality": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 0,
+                    "description": "Minimum mapping quality of reads used to compute abundances and mappability.",
+                    "fa_icon": "fas fa-filter"
+                },
+                "regions_bed": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.bed(\\.gz|\\.bz2)?$",
+                    "description": "BED file of named regions that `--exclude_regions` can mark as non-mappable.",
+                    "fa_icon": "fas fa-file-alt"
+                },
+                "exclude_regions": {
+                    "type": "string",
+                    "description": "Comma-separated names of regions from `--regions_bed` to mark as non-mappable.",
+                    "fa_icon": "fas fa-ban"
+                },
+                "windowsize": {
+                    "type": "string",
+                    "default": "10k",
+                    "pattern": "^\\d+k?$",
+                    "description": "Size of the windows in which abundances are computed, in bases. The suffix k means kilobases.",
+                    "fa_icon": "fas fa-ruler-horizontal"
+                },
+                "skip_velogp": {
+                    "type": "boolean",
+                    "description": "Skip inferring replisome velocities with VeloGP.",
+                    "fa_icon": "fas fa-forward"
+                },
+                "origins": {
+                    "type": "string",
+                    "default": "origin_of_replication",
+                    "description": "Origins of replication: GFF feature types or names, or positions ([chr:]pos), comma-separated.",
+                    "help_text": "A name must match exactly one feature of `--gff` or `--origin_bed`; a type matches all features of that type.",
+                    "fa_icon": "fas fa-map-marker-alt"
+                },
+                "origin_bed": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.bed(\\.gz)?$",
+                    "description": "BED file of origins and other features, with names in the 4th column, in addition to `--gff`.",
+                    "fa_icon": "fas fa-file-alt"
+                },
+                "velogp_vx_types": {
+                    "type": "string",
+                    "description": "Comma-separated GFF feature types of sites where replisomes may be delayed, e.g. stall sites.",
+                    "fa_icon": "fas fa-hand-paper"
+                },
+                "velogp_vx_names": {
+                    "type": "string",
+                    "description": "Comma-separated names of features where replisomes may be delayed.",
+                    "fa_icon": "fas fa-hand-paper"
+                },
+                "velogp_vx_delayscale": {
+                    "type": "number",
+                    "default": 0.01,
+                    "exclusiveMinimum": 0,
+                    "description": "Delay expected at a single site, as a fraction of the total replication time.",
+                    "fa_icon": "fas fa-hourglass-half"
+                },
+                "velogp_vt_covariance": {
+                    "type": "string",
+                    "default": "m1",
+                    "enum": ["se", "m0", "m1", "m2"],
+                    "description": "Covariance of the velocity over time, which determines its smoothness.",
+                    "help_text": "`mK` is the Matérn covariance with smoothness K+1/2, `se` the squared exponential.",
+                    "fa_icon": "fas fa-wave-square"
+                },
+                "velogp_vt_timescale": {
+                    "type": "number",
+                    "default": 0.2,
+                    "exclusiveMinimum": 0,
+                    "description": "Timescale of velocity changes, in doubling times.",
+                    "fa_icon": "fas fa-clock"
+                },
+                "velogp_vt_magnitude": {
+                    "type": "number",
+                    "default": 0.25,
+                    "exclusiveMinimum": 0,
+                    "description": "Magnitude of velocity changes (standard deviation of the log-change).",
+                    "fa_icon": "fas fa-arrows-alt-v"
+                },
+                "velogp_error_model": {
+                    "type": "boolean",
+                    "description": "Account for overdispersion by estimating the errors of the abundances from the scatter between adjacent windows.",
+                    "fa_icon": "fas fa-random"
+                },
+                "velogp_seed": {
+                    "type": "integer",
+                    "default": 42,
+                    "description": "Random seed of VeloGP.",
+                    "fa_icon": "fas fa-seedling"
                 }
             }
         },
@@ -203,7 +325,7 @@
                     "type": "string",
                     "fa_icon": "far fa-check-circle",
                     "description": "Base URL or local path to location of pipeline test dataset files",
-                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
+                    "default": "https://raw.githubusercontent.com/oist/mfaseq/test-datasets/",
                     "hidden": true
                 },
                 "trace_report_suffix": {
@@ -233,6 +355,9 @@
         },
         {
             "$ref": "#/$defs/reference_genome_options"
+        },
+        {
+            "$ref": "#/$defs/mfaseq_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

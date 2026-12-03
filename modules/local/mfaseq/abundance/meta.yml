@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: mfaseq_abundance
+description: Compute DNA abundances in windows along the genome, optionally relative to a reference sample
+keywords:
+  - mfa-seq
+  - abundance
+  - coverage
+tools:
+  - mfaseq-pipeline:
+      description: |
+        Pipeline for marker frequency analysis (MFA-seq) of replicating cells,
+        which infers replisome velocities from DNA abundances with VeloGP.
+      homepage: https://github.com/oist/MFASeqPipeline
+      documentation: https://github.com/oist/MFASeqPipeline
+      licence:
+        - "MIT"
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+    - bam:
+        type: file
+        description: Sorted BAM file of the sample
+        pattern: "*.bam"
+        ontologies: []
+    - bai:
+        type: file
+        description: Index of the BAM file of the sample
+        pattern: "*.bai"
+        ontologies: []
+    - mappability:
+        type: file
+        description: Non-mappable regions of the sample
+        pattern: "*.bed"
+        ontologies: []
+    - reference_bam:
+        type: file
+        description: Sorted BAM file of the reference sample (optional)
+        pattern: "*.bam"
+        ontologies: []
+    - reference_bai:
+        type: file
+        description: Index of the BAM file of the reference sample (optional)
+        pattern: "*.bai"
+        ontologies: []
+    - reference_mappability:
+        type: file
+        description: Non-mappable regions of the reference sample (optional)
+        pattern: "*.bed"
+        ontologies: []
+  - mapping_quality:
+      type: integer
+      description: Only use reads with at least this mapping quality
+  - windowsize:
+      type: string
+      description: Window size in bases, the suffix k means kilobases (e.g. 10k)
+output:
+  abundance:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. [ id:'sample', single_end:false, reference:'stationary', growthrate_perhour:0.69 ]
+      - "*.abd.w*bp.gz":
+          type: file
+          description: Gzip-compressed table of abundances per window
+          pattern: "*.abd.w*bp.gz"
+          ontologies: []
+  versions_mfaseq:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - mfaseq-pipeline:
+          type: string
+          description: The name of the tool
+      - python3 -c 'from importlib.metadata import version; print(version("mfaseq-pipeline"))':
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@fgp"
+maintainers:
+  - "@fgp"
