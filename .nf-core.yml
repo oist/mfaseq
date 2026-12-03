@@ -3,6 +3,7 @@ repository_type: pipeline
 nf_core_version: 4.2.2
 
 lint:
+  included_configs: false
   files_unchanged:
     - CODE_OF_CONDUCT.md
     - assets/nf-core-mfaseq_logo_light.png

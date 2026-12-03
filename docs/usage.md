@@ -52,13 +52,13 @@ exponential,exponential_L004_R1.fastq.gz,exponential_L004_R2.fastq.gz,stationary
 
 The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. A sample and its reference must both be single-end or both be paired-end.
 
-| Column               | Description                                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`             | Custom sample name, without spaces. This entry will be identical for multiple sequencing libraries/runs from the same sample.                                       |
-| `fastq_1`            | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                          |
-| `fastq_2`            | Full path to FastQ file for Illumina short reads 2, empty for single-end reads. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".              |
-| `reference`          | Name of the non-replicating reference sample, which must be another sample in the samplesheet. Empty for reference samples, and for samples analysed without one.  |
-| `growthrate_perhour` | Exponential growth rate of the sample in 1/hour, a positive number. Empty for reference samples.                                                                    |
+| Column               | Description                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`             | Custom sample name, without spaces. This entry will be identical for multiple sequencing libraries/runs from the same sample.                                     |
+| `fastq_1`            | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                        |
+| `fastq_2`            | Full path to FastQ file for Illumina short reads 2, empty for single-end reads. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".            |
+| `reference`          | Name of the non-replicating reference sample, which must be another sample in the samplesheet. Empty for reference samples, and for samples analysed without one. |
+| `growthrate_perhour` | Exponential growth rate of the sample in 1/hour, a positive number. Empty for reference samples.                                                                  |
 
 An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
 
