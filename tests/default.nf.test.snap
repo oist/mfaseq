@@ -34,7 +34,7 @@
                     "samtools": 1.25
                 },
                 "Workflow": {
-                    "oist/mfaseq": "v0.1.0"
+                    "oist/mfaseq": "v0.2.0dev"
                 }
             },
             [
@@ -221,7 +221,7 @@
                 "samtools_insert_size.txt:md5,ab44eb229593853bedc9edbcefee7b1d"
             ]
         ],
-        "timestamp": "2026-12-03T16:56:43.48491",
+        "timestamp": "2026-12-03T17:07:28.861258",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

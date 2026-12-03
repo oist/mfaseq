@@ -34,7 +34,7 @@ template:
   name: mfaseq
   description: Marker frequency analysis (MFA-seq) pipeline that maps reads, computes DNA abundance profiles, and estimates replication fork velocity with VeloGP
   author: Florian G. Pflug
-  version: 0.1.0
+  version: 0.2.0dev
   force: true
   outdir: .
   skip_features:
