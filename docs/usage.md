@@ -71,8 +71,7 @@ The pipeline builds a BWA index of it. To reuse the index in later runs, save it
 VeloGP finds the origins of replication in the annotation given with `--gff` (GFF3), as
 features of type `origin_of_replication` by default. Use `--origins` to select them by
 other types, by name, or by position (`[chr:]pos`), and `--origin_bed` to add features
-from a BED file. Chromosomes are assumed to be circular; pass `--genome_circular false`
-for linear ones.
+from a BED file.
 
 ## Abundance and velocity estimation
 
@@ -90,7 +89,8 @@ feature types with `--velogp_vx_types`, or their names with `--velogp_vx_names`.
 `--velogp_perturbation_*` options set how long VeloGP optimises the model; looser values
 make it faster, at the cost of a less thoroughly optimised fit. `--velogp_columns` selects
 the columns of the abundance table that VeloGP reads, and `--velogp_extra_args` passes
-further options to it. Skip VeloGP with `--skip_velogp`.
+further options to it, for example `--linear-chromosomes chrA,chrB` for linear chromosomes
+(VeloGP assumes circular ones). Skip VeloGP with `--skip_velogp`.
 
 ## Running the pipeline
 

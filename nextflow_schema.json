@@ -83,13 +83,6 @@
                     "description": "Path to the genome annotation (GFF3).",
                     "help_text": "VeloGP finds origins (see `--origins`) and the sites listed in `--velogp_vx_types` and `--velogp_vx_names` in this file.",
                     "fa_icon": "fas fa-file-alt"
-                },
-                "genome_circular": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "Whether the chromosomes of the genome are circular.",
-                    "help_text": "Set to `false` for linear chromosomes. Affects which fragments straddle the chromosome ends when computing mappability, and how VeloGP models replication.",
-                    "fa_icon": "fas fa-circle-notch"
                 }
             }
         },
@@ -229,7 +222,7 @@
                 "velogp_extra_args": {
                     "type": "string",
                     "description": "Additional options for VeloGP.",
-                    "help_text": "For example `--vt-resolution 20`. See `mfaseq_velogp --help`.",
+                    "help_text": "For example `--linear-chromosomes chrA,chrB` for chromosomes that are linear; VeloGP assumes circular chromosomes by default. See `mfaseq_velogp --help`.",
                     "fa_icon": "fas fa-terminal"
                 }
             }
