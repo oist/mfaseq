@@ -16,8 +16,11 @@
 
 **oist/mfaseq** is a bioinformatics pipeline for marker frequency analysis (MFA-seq) data. It maps the reads of replicating (exponentially growing) samples and of non-replicating reference samples to a reference genome. The DNA abundance profiles computed from them, and replication fork velocities estimated with [VeloGP](https://github.com/oist/VeloGP), will follow. It is the Nextflow version of [MFASeqPipeline](https://github.com/oist/MFASeqPipeline).
 
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
+<p align="center">
+  <img src="docs/images/mfaseq_overview.png" alt="oist/mfaseq overview: sample and reference reads are each mapped with bwa/mem, then analysed with mfaseq/mapstats and mfaseq/mappability; mfaseq/abundance combines both, and mfaseq/velogp estimates fork velocity from the abundance profile" width="400">
+</p>
+
+The planned steps are shown above; the pipeline currently implements the following:
 
 1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
 2. Concatenation of multiple runs per sample
