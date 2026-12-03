@@ -4,11 +4,13 @@ Simulates a small MFA-seq dataset for the pipeline tests
 
 The genome is a random circular chromosome of 120 kb with a single origin at 40 kb.
 Cells grow exponentially with a doubling time of 1 hour. Replisomes start at the
-origin at time 0 with a speed of 5 bp/s, which increases to 15 bp/s after 30 minutes.
+origin at time 0 with a speed of 5 bp/s, which increases smoothly (logistically) to 15 bp/s,
+reaching 10 bp/s after 30 minutes.
 Since replicating the chromosome takes longer than a doubling time, replication
 cycles overlap. A stall site at 80 kb delays every replisome passing it by 10
 minutes. The annotation (GFF3) contains the origin and ten 1 kb stall sites: the
-one at 80 kb and nine at random positions, which don't delay replisomes.
+one at 80 kb and nine at random positions at least 10 kb from the origin, which don't delay
+replisomes.
 
 Replication times are computed like the reference implementation in VeloGP's
 tests (tests/test_velocity_model.py): each replisome is tracked with a forward
@@ -37,14 +39,19 @@ GENOME_LENGTH = 120_000
 ORIGIN = 40_000
 DOUBLING_TIME = 3600.0  # seconds
 GROWTHRATE = math.log(2) / DOUBLING_TIME  # per second
-# Replisome speed v(t) = SPEED_VALUES[i] for SPEED_TGRID[i] <= t < SPEED_TGRID[i+1] (bp/s, seconds)
-SPEED_TGRID = [0.0, 1800.0]
-SPEED_VALUES = [5.0, 15.0]
+# Replisome speed v(t) = SPEED_START + (SPEED_END - SPEED_START) / (1 + exp(-(t - SPEED_MIDPOINT) / SPEED_TIMESCALE))
+# (bp/s, seconds): from 5 to 15 bp/s, with 10 bp/s after 30 minutes, and 10% to 90% of the change within 22 minutes
+SPEED_START, SPEED_END = 5.0, 15.0
+SPEED_MIDPOINT = 1800.0
+SPEED_TIMESCALE = 300.0
 # Stall sites are [start, start + STALL_LENGTH), 0-based
 STALL_LENGTH = 1000
 DELAYING_STALL_SITE = 80_000
 STALL_DELAY = 600.0  # seconds, spread evenly over the stall site
 N_RANDOM_STALL_SITES = 9
+# Random stall sites are this far from the origin at least, so replisomes reach them only after the first
+# minutes, in which the velocity is hard to tell apart from delays at nearby sites
+MIN_STALL_DISTANCE_FROM_ORIGIN = 10_000
 # Reads
 N_PAIRS = 50_000  # per sample
 READ_LENGTH = 100
@@ -62,10 +69,12 @@ def revcomp(s: str) -> str:
 def place_stall_sites(rng: np.random.Generator) -> list[int]:
     """ Start positions of the stall sites: the delaying one plus random non-overlapping ones """
     starts = [DELAYING_STALL_SITE]
-    # Keep sites at least 1 kb apart from each other and from the origin
+    # Keep sites at least 1 kb apart from each other, and away from the origin (around the circular chromosome)
     while len(starts) < N_RANDOM_STALL_SITES + 1:
         s = int(rng.integers(0, GENOME_LENGTH - STALL_LENGTH))
-        if abs(s + STALL_LENGTH // 2 - ORIGIN) < STALL_LENGTH + STALL_LENGTH // 2:
+        midpoint_distance = abs(s + STALL_LENGTH // 2 - ORIGIN)
+        midpoint_distance = min(midpoint_distance, GENOME_LENGTH - midpoint_distance)
+        if midpoint_distance - STALL_LENGTH // 2 < MIN_STALL_DISTANCE_FROM_ORIGIN:
             continue
         if any(abs(s - t) < 2 * STALL_LENGTH for t in starts):
             continue
@@ -81,7 +90,7 @@ def replication_times() -> np.ndarray:
     extra[DELAYING_STALL_SITE:DELAYING_STALL_SITE + STALL_LENGTH] = STALL_DELAY / STALL_LENGTH
 
     def speed(t: float) -> float:
-        return SPEED_VALUES[np.searchsorted(SPEED_TGRID, t, side="right") - 1]
+        return SPEED_START + (SPEED_END - SPEED_START) / (1.0 + math.exp(-(t - SPEED_MIDPOINT) / SPEED_TIMESCALE))
 
     t_rep = np.full(L, np.inf)
     for direction in (+1, -1):

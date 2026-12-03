@@ -6,8 +6,8 @@ simchr	simulation	stall_site	8362	9361	.	.	.	ID=stall2;Name=stall2
 simchr	simulation	stall_site	16076	17075	.	.	.	ID=stall3;Name=stall3
 simchr	simulation	stall_site	23453	24452	.	.	.	ID=stall4;Name=stall4
 simchr	simulation	stall_site	28624	29623	.	.	.	ID=stall5;Name=stall5
-simchr	simulation	stall_site	36269	37268	.	.	.	ID=stall6;Name=stall6
 simchr	simulation	origin_of_replication	39951	40050	.	.	.	ID=oriS;Name=oriS
+simchr	simulation	stall_site	50865	51864	.	.	.	ID=stall6;Name=stall6
 simchr	simulation	stall_site	59706	60705	.	.	.	ID=stall7;Name=stall7
 simchr	simulation	stall_site	80001	81000	.	.	.	ID=stall8;Name=stall8
 simchr	simulation	stall_site	95630	96629	.	.	.	ID=stall9;Name=stall9
