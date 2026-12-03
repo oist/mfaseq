@@ -1,0 +1,4 @@
+sample,fastq_1,fastq_2,reference,growthrate_perhour
+stationary,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/stationary_R1.fastq.gz,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/stationary_R2.fastq.gz,,
+exponential,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/exponential_R1.fastq.gz,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/exponential_R2.fastq.gz,stationary,0.693
+noreference,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/exponential_R1.fastq.gz,https://raw.githubusercontent.com/oist/mfaseq/test-datasets/simulated/exponential_R2.fastq.gz,,0.693
